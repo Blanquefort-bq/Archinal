@@ -14,12 +14,13 @@ Rectangle {
     readonly property int maxStackLayers: 3
 
     property string focusedApp: ""
+    property var rawNotifications: []
 
     function extractList(src) {
         if (!src)
             return []
         if (Array.isArray(src))
-            return src
+            return src.slice()
         if (typeof src.count === "number" && typeof src.get === "function") {
             const arr = []
             for (let i = 0; i < src.count; i++) {
@@ -28,18 +29,21 @@ Rectangle {
             return arr
         }
         if (src.values !== undefined && Array.isArray(src.values))
-            return src.values
+            return src.values.slice()
         return []
     }
 
-    readonly property var rawNotifications: {
-        const hist = extractList(Notifications.history)
-        if (hist.length > 0)
-            return hist
-        const notifs = extractList(Notifications.notifications)
-        if (notifs.length > 0)
-            return notifs
-        return extractList(Notifications.activePopups)
+    function syncHistory() {
+        panelRoot.rawNotifications = extractList(Notifications.history)
+    }
+
+    Component.onCompleted: syncHistory()
+
+    Connections {
+        target: Notifications
+        function onHistoryUpdated() {
+            panelRoot.syncHistory()
+        }
     }
 
     readonly property var groupedApps: {
@@ -96,7 +100,7 @@ Rectangle {
     Text {
         anchors.centerIn: parent
         visible: panelRoot.groupedApps.length === 0
-        text: "Brak powiadomień"
+        text: "Brak gołębi mój Panie"
         color: Theme.primary
         font {
             family: Theme.fontFamily
@@ -144,9 +148,12 @@ Rectangle {
                             required property int index
 
                             readonly property int depth: index
-                            readonly property var itemData: groupDelegate.modelData.items[index]
+                            readonly property var itemData: index < groupDelegate.modelData.items.length
+                                ? groupDelegate.modelData.items[index]
+                                : null
                             readonly property int maxShiftW: (groupDelegate.visibleCount - 1) * groupDelegate.shiftX
 
+                            visible: itemData !== null
                             width: Math.max(180, groupDelegate.width - maxShiftW)
                             height: groupDelegate.baseCardHeight
                             x: depth * groupDelegate.shiftX

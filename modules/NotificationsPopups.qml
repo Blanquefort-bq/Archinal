@@ -11,7 +11,8 @@ PanelWindow {
     readonly property int popupW: Theme.popupWidth ?? 360
     readonly property int popupPad: Theme.popupPadding ?? 12
     readonly property int popupGap: Theme.popupSpacing ?? 8
-    readonly property int topOffset: Theme.popupTopOffset ?? (Theme.barHeight + 12)
+    readonly property int _barH: (Theme.barHeight !== undefined && !isNaN(Theme.barHeight)) ? Theme.barHeight : 0
+    readonly property int topOffset: Theme.popupTopOffset ?? (_barH + 12)
     readonly property int sideMargin: Theme.popupSideMargin ?? 16
 
     visible: Notifications.activePopups.length > 0

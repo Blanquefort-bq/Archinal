@@ -8,6 +8,8 @@ import "../config"
 QtObject {
     id: root
 
+    signal historyUpdated()
+
     property bool dnd: false
     property real notificationVolume: 1.0
 
@@ -76,17 +78,19 @@ QtObject {
             notif: notif
         }
 
-        if (!isTransient) {
-            const nextHistory = root.history.filter(item => item.id !== id)
-            nextHistory.unshift(entry)
-            root.history = nextHistory
-        }
+        const nextHistory = root.history.filter(item => item.id !== id)
+        nextHistory.unshift(entry)
+        root.history = nextHistory
+        root.historyUpdated()
 
         if (!root.dnd || urgency === "critical") {
             const nextPopups = root.activePopups.filter(item => item.id !== id)
             nextPopups.unshift(entry)
-            if (nextPopups.length > Theme.popupMaxVisible) {
-                nextPopups.length = Theme.popupMaxVisible
+            const maxVisible = (Theme.popupMaxVisible !== undefined && Theme.popupMaxVisible > 0)
+                ? Theme.popupMaxVisible
+                : 4
+            if (nextPopups.length > maxVisible) {
+                nextPopups.length = maxVisible
             }
             root.activePopups = nextPopups
         }
@@ -139,6 +143,7 @@ QtObject {
         }
         dismissPopup(id)
         root.history = root.history.filter(item => item.id !== id)
+        root.historyUpdated()
     }
 
     function invokeAction(id, actionId) {
@@ -156,14 +161,17 @@ QtObject {
             }
             return item
         })
+        root.historyUpdated()
     }
 
     function clearApp(appName) {
         root.history = root.history.filter(item => item.appName !== appName)
+        root.historyUpdated()
     }
 
     function clearAll() {
         root.history = []
         root.activePopups = []
+        root.historyUpdated()
     }
 }
