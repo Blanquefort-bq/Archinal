@@ -5,11 +5,13 @@ import Quickshell
 import "../config"
 import "../services"
 
+
+///komentarz któ©ego nie wolno usuwać. Istnieje zrobiony skrypt do powiadomień systemowych (bateria, bluetooth, trzeba go odszukać jeśli chemy dodawać nowe powiadomienia systemowe.  plik znajduje sie ~/.local/bin/notify-watch.sh)
 Rectangle {
     id: panelRoot
 
     readonly property int cardPad: Theme.popupPadding ?? 12
-    readonly property int groupGap: 24
+    readonly property int groupGap: 10
     readonly property int stackOffset: 15
     readonly property int maxStackLayers: 3
 
@@ -51,11 +53,31 @@ Rectangle {
         const map = {}
         const order = []
 
+        const systemAliases = [
+            "system",
+            "bluetooth",
+            "power",
+            "upower",
+            "battery",
+            "network",
+            "networkmanager",
+            "audio",
+            "pipewire",
+            "wireplumber",
+            "volume",
+            "brightness",
+            "notify-send"
+        ]
+
         for (let i = 0; i < list.length; i++) {
             const n = list[i]
             if (!n)
                 continue
-            const app = (n.appName && n.appName.length > 0) ? n.appName : "System"
+
+            const rawApp = (n.appName && n.appName.length > 0) ? n.appName : "System"
+            const isSystem = systemAliases.indexOf(rawApp.toLowerCase()) !== -1
+            const app = isSystem ? "System" : rawApp
+
             if (!map[app]) {
                 map[app] = []
                 order.push(app)
@@ -115,13 +137,19 @@ Rectangle {
             margins: Theme.notificationPanelPadding ?? 14
         }
         visible: panelRoot.groupedApps.length > 0
+        contentWidth: width
         contentHeight: groupsColumn.implicitHeight
+        flickableDirection: Flickable.VerticalFlick
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
+        ScrollBar.vertical: ScrollBar {
+            policy: groupsFlick.contentHeight > groupsFlick.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+        }
+
         Column {
             id: groupsColumn
-            width: parent.width
+            width: groupsFlick.width
             spacing: panelRoot.groupGap
 
             Repeater {
@@ -136,8 +164,8 @@ Rectangle {
                     readonly property int shiftX: panelRoot.stackOffset
                     readonly property int shiftY: panelRoot.stackOffset
 
-                    width: parent.width
-                    implicitHeight: baseCardHeight + (visibleCount - 1) * shiftY + 8
+                    width: groupsColumn.width
+                    implicitHeight: baseCardHeight + (visibleCount - 1) * shiftY + 2
                     height: implicitHeight
 
                     Repeater {
@@ -187,11 +215,8 @@ Rectangle {
                                     Layout.preferredWidth: 52
                                     Layout.preferredHeight: 52
                                     Layout.alignment: Qt.AlignTop
-                                    color: Theme.secondary
-                                    border {
-                                        width: Theme.borderWidth
-                                        color: Theme.primary
-                                    }
+                                    color: Theme.background
+                                    border.width: 0
                                     clip: true
 
                                     readonly property string imgSrc: {
@@ -313,7 +338,10 @@ Rectangle {
 
     Rectangle {
         id: focusOverlay
-        anchors.fill: parent
+        anchors {
+            fill: parent
+            margins: Theme.borderWidth
+        }
         z: 50
         visible: panelRoot.focusedApp !== ""
         color: Theme.background
@@ -367,15 +395,22 @@ Rectangle {
             }
 
             Flickable {
+                id: expandedFlick
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                contentWidth: width
                 contentHeight: expandedColumn.implicitHeight
+                flickableDirection: Flickable.VerticalFlick
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
 
+                ScrollBar.vertical: ScrollBar {
+                    policy: expandedFlick.contentHeight > expandedFlick.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                }
+
                 Column {
                     id: expandedColumn
-                    width: parent.width
+                    width: expandedFlick.width
                     spacing: Theme.popupSpacing ?? 8
 
                     Repeater {
@@ -385,7 +420,7 @@ Rectangle {
                             id: expandedCard
                             required property var modelData
 
-                            width: parent.width
+                            width: expandedColumn.width
                             implicitHeight: Math.max(82, expRow.implicitHeight + panelRoot.cardPad * 2)
                             height: implicitHeight
 
@@ -407,11 +442,8 @@ Rectangle {
                                     Layout.preferredWidth: 56
                                     Layout.preferredHeight: 56
                                     Layout.alignment: Qt.AlignTop
-                                    color: Theme.secondary
-                                    border {
-                                        width: Theme.borderWidth
-                                        color: Theme.primary
-                                    }
+                                    color: Theme.background
+                                    border.width: 0
                                     clip: true
 
                                     readonly property string imgSrc: {

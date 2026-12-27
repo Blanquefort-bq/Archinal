@@ -107,11 +107,8 @@ PanelWindow {
                         Layout.preferredWidth: 56
                         Layout.preferredHeight: 56
                         Layout.alignment: Qt.AlignTop
-                        color: Theme.secondary
-                        border {
-                            width: Theme.borderWidth
-                            color: Theme.primary
-                        }
+                        color: Theme.background
+                        border.width: 0
                         clip: true
 
                         readonly property string imgSrc: {

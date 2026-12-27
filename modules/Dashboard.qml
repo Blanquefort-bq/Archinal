@@ -41,6 +41,7 @@ PanelWindow {
                 right: controlPanel.right
                 bottom: parent.bottom
                 topMargin: 10
+                bottomMargin: 10
             }
         }
     }
