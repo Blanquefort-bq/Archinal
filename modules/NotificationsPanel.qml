@@ -10,7 +10,7 @@ Rectangle {
 
     readonly property int cardPad: Theme.popupPadding ?? 12
     readonly property int groupGap: 24
-    readonly property int stackOffset: 30
+    readonly property int stackOffset: 15
     readonly property int maxStackLayers: 3
 
     property string focusedApp: ""
@@ -33,9 +33,12 @@ Rectangle {
     }
 
     readonly property var rawNotifications: {
-        const hist = extractList(Notifications.notifications)
+        const hist = extractList(Notifications.history)
         if (hist.length > 0)
             return hist
+        const notifs = extractList(Notifications.notifications)
+        if (notifs.length > 0)
+            return notifs
         return extractList(Notifications.activePopups)
     }
 
@@ -273,7 +276,7 @@ Rectangle {
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: {
                                                     if (stackedCard.itemData && stackedCard.itemData.id !== undefined) {
-                                                        Notifications.dismissPopup(stackedCard.itemData.id)
+                                                        Notifications.dismissNotification(stackedCard.itemData.id)
                                                     }
                                                 }
                                             }
@@ -486,7 +489,7 @@ Rectangle {
                                                 }
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: Notifications.dismissPopup(expandedCard.modelData.id)
+                                                onClicked: Notifications.dismissNotification(expandedCard.modelData.id)
                                             }
                                         }
                                     }

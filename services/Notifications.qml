@@ -138,6 +138,7 @@ QtObject {
             item.notif.dismiss()
         }
         dismissPopup(id)
+        root.history = root.history.filter(item => item.id !== id)
     }
 
     function invokeAction(id, actionId) {
