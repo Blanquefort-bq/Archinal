@@ -3,155 +3,51 @@ import "../config"
 import "../services"
 import "components"
 
-
 Rectangle {
+    id: root
 
     width: Theme.controlPanelWidth
-    height: Theme.controlPanelHeight
 
+    readonly property real rowHeight: Theme.controlPanelHeight * Theme.controlRowHeightRatio
+    readonly property real rowGap: Theme.controlPanelHeight * Theme.rowSpacingRatio
+    readonly property real iconWidth: grid.width * Theme.controlIconWidthRatio
+    readonly property real widgetWidth: grid.width * Theme.controlWidgetWidthRatio
+
+    readonly property real gridTopMargin: rowGap * 3
+    readonly property real gridBottomMargin: rowGap * 3
+
+    height: grid.implicitHeight + gridTopMargin + gridBottomMargin
 
     color: Theme.background
-
-
     border {
         width: Theme.borderWidth
         color: Theme.accent
     }
 
-
-
     Grid {
-
-        anchors.fill: parent
+        id: grid
+        columns: 2
+        columnSpacing: root.width * Theme.columnSpacingRatio
+        rowSpacing: root.rowGap
 
         anchors {
-            topMargin: 40
-            leftMargin: 10
-            rightMargin: 10
-            bottomMargin: 10
+            top: parent.top
+            left: parent.left
+            right: parent.right
+            topMargin: root.gridTopMargin
+            leftMargin: root.width * Theme.controlPanelSideMarginRatio
+            rightMargin: root.width * Theme.controlPanelSideMarginRatio - 60
         }
 
-
-        columns: 2
-
-        columnSpacing: Theme.rowSpacing
-        rowSpacing: Theme.rowSpacing
-
-
-
+        // system
         Item {
-            width: Theme.controlIconWidth
-            height: Theme.controlRowHeight
+            width: root.iconWidth
+            height: root.rowHeight
 
             Text {
                 anchors.centerIn: parent
-
-                text: ""   // nf-dev-antdesign
-
+                text: ""
                 color: Theme.accent
-
-                font {
-                    family: Theme.iconFontFamily
-                    pixelSize: Theme.iconSize
-                }
-            }
-        }
-
-   Select {
-
-    text: "SYSTEM"
-
-    options: [
-        "IDLE",
-        "LOCK",
-        "REBOOT",
-        "POWEROFF"
-    ]
-
-    selected: "IDLE"
-
-    defaultSelection: "IDLE"
-
-    resetAfterSelect: true
-
-
-    onOptionSelected: function(value) {
-
-        SystemActions.execute(value)
-
-    }
-
-}
-
-
-        //powerprofile
-        Item {
-            width: Theme.controlIconWidth
-            height: Theme.controlRowHeight
-
-            Text {
-                anchors.centerIn: parent
-
-                text: ""   // nf-fae-plant
-
-                color: Theme.accent
-
-                font {
-                    family: Theme.iconFontFamily
-                    pixelSize: Theme.iconSize
-                }
-            }
-        }
-Select {
-
-    text: "BATTERY PROFILE"
-
-    options: AsusProfile.profiles
-
-    selected: AsusProfile.batteryProfile
-
-    onOptionSelected: function(value) {
-        AsusProfile.set(value)
-    }
-
-}
-
-
-
-
-        Item {
-            width: Theme.controlIconWidth
-            height: Theme.controlRowHeight
-
-            Text {
-                anchors.centerIn: parent
-
-                text: ""   // nf-fa-wifi
-
-                color: Theme.accent
-
-                font {
-                    family: Theme.iconFontFamily
-                    pixelSize: Theme.iconSize
-                }
-            }
-        }
-
-      WifiSelect {}
-
-
-
-        Item {
-            width: Theme.controlIconWidth
-            height: Theme.controlRowHeight
-
-            Text {
-                anchors.centerIn: parent
-
-                text: "󰂯"   // nf-md-bluetooth
-
-                color: Theme.accent
-
                 font {
                     family: Theme.iconFontFamily
                     pixelSize: Theme.iconSize
@@ -160,23 +56,99 @@ Select {
         }
 
         Select {
+            width: root.widgetWidth
+            height: root.rowHeight
+            text: "SYSTEM"
+            options: ["IDLE", "LOCK", "REBOOT", "POWEROFF"]
+            selected: "IDLE"
+            defaultSelection: "IDLE"
+            resetAfterSelect: true
+
+            onOptionSelected: function(value) {
+                SystemActions.execute(value)
+            }
+        }
+
+        // powerprofile
+        Item {
+            width: root.iconWidth
+            height: root.rowHeight
+
+            Text {
+                anchors.centerIn: parent
+                text: ""
+                color: Theme.accent
+                font {
+                    family: Theme.iconFontFamily
+                    pixelSize: Theme.iconSize
+                }
+            }
+        }
+
+        Select {
+            width: root.widgetWidth
+            height: root.rowHeight
+            text: "BATTERY PROFILE"
+            options: AsusProfile.profiles
+            selected: AsusProfile.batteryProfile
+
+            onOptionSelected: function(value) {
+                AsusProfile.set(value)
+            }
+        }
+
+        // wifi
+        Item {
+            width: root.iconWidth
+            height: root.rowHeight
+
+            Text {
+                anchors.centerIn: parent
+                text: ""
+                color: Theme.accent
+                font {
+                    family: Theme.iconFontFamily
+                    pixelSize: Theme.iconSize
+                }
+            }
+        }
+
+        WifiSelect {
+            width: root.widgetWidth
+            height: root.rowHeight
+        }
+
+        // bluetooth
+        Item {
+            width: root.iconWidth
+            height: root.rowHeight
+
+            Text {
+                anchors.centerIn: parent
+                text: "󰂯"
+                color: Theme.accent
+                font {
+                    family: Theme.iconFontFamily
+                    pixelSize: Theme.iconSize
+                }
+            }
+        }
+
+        Select {
+            width: root.widgetWidth
+            height: root.rowHeight
             text: "CONNECT DEVICE"
         }
 
-
-
-        //microphone
+        // microphone
         Item {
-            width: Theme.controlIconWidth
-            height: Theme.controlRowHeight
+            width: root.iconWidth
+            height: root.rowHeight
 
             Text {
                 anchors.centerIn: parent
-
-                text: "󰍬"   // nf-md-microphone
-
+                text: "󰍬"
                 color: Theme.accent
-
                 font {
                     family: Theme.iconFontFamily
                     pixelSize: Theme.iconSize
@@ -184,33 +156,25 @@ Select {
             }
         }
 
-       Slider {
-
-            width: Theme.sliderWidth
-
+        Slider {
+            width: root.widgetWidth
+            height: root.rowHeight
             value: Microphone.value
 
-
             onMoved: function(value) {
-
                 Microphone.set(value)
-
             }
-
         }
 
-        //volume
+        // volume
         Item {
-            width: Theme.controlIconWidth
-            height: Theme.controlRowHeight
+            width: root.iconWidth
+            height: root.rowHeight
 
             Text {
                 anchors.centerIn: parent
-
-                text: "󰕾"   // nf-md-volume_high
-
+                text: "󰕾"
                 color: Theme.accent
-
                 font {
                     family: Theme.iconFontFamily
                     pixelSize: Theme.iconSize
@@ -219,31 +183,24 @@ Select {
         }
 
         Slider {
-            width: Theme.sliderWidth
-
+            width: root.widgetWidth
+            height: root.rowHeight
             value: Volume.value
 
-
             onMoved: function(value) {
-
                 Volume.set(value)
-
             }
-
         }
 
-        //brightness
+        // brightness
         Item {
-            width: Theme.controlIconWidth
-            height: Theme.controlRowHeight
+            width: root.iconWidth
+            height: root.rowHeight
 
             Text {
                 anchors.centerIn: parent
-
-                text: "󰃠"   // nf-md-brightness_6
-
+                text: "󰃠"
                 color: Theme.accent
-
                 font {
                     family: Theme.iconFontFamily
                     pixelSize: Theme.iconSize
@@ -252,66 +209,24 @@ Select {
         }
 
         Slider {
-
-            width: Theme.sliderWidth
-
+            width: root.widgetWidth
+            height: root.rowHeight
             value: Brightness.value
 
             onMoved: function(value) {
-
                 Brightness.set(value)
-
             }
-
         }
 
-
-        //temperature
+        // temperature
         Item {
-            width: Theme.controlIconWidth
-            height: Theme.controlRowHeight
+            width: root.iconWidth
+            height: root.rowHeight
 
             Text {
                 anchors.centerIn: parent
-
-                text: ""   // nf-fa-temperature_empty
-
+                text: ""
                 color: Theme.accent
-
-                font {
-                    family: Theme.iconFontFamily
-                    pixelSize: Theme.iconSize
-                }
-            }
-        }
-
-       Slider {
-
-            width: Theme.sliderWidth
-
-            value: ScreenTemperature.value
-
-
-            onMoved: function(value) {
-
-                ScreenTemperature.set(value)
-
-            }
-        }
-
-
-        // notification volume
-        Item {
-            width: Theme.controlIconWidth
-            height: Theme.controlRowHeight
-
-            Text {
-                anchors.centerIn: parent
-
-                text: ""   // nf-fa-bell_concierge
-
-                color: Theme.accent
-
                 font {
                     family: Theme.iconFontFamily
                     pixelSize: Theme.iconSize
@@ -320,10 +235,35 @@ Select {
         }
 
         Slider {
-            width: Theme.sliderWidth
-            value: 50
+            width: root.widgetWidth
+            height: root.rowHeight
+            value: ScreenTemperature.value
+
+            onMoved: function(value) {
+                ScreenTemperature.set(value)
+            }
         }
 
-    }
+        // notification volume
+        Item {
+            width: root.iconWidth
+            height: root.rowHeight
 
+            Text {
+                anchors.centerIn: parent
+                text: ""
+                color: Theme.accent
+                font {
+                    family: Theme.iconFontFamily
+                    pixelSize: Theme.iconSize
+                }
+            }
+        }
+
+        Slider {
+            width: root.widgetWidth
+            height: root.rowHeight
+            value: 50
+        }
+    }
 }

@@ -14,17 +14,15 @@ ShellRoot {
         }
     }
 
+    NotificationsPopups {}
 
     Dashboard {}
 
-   IpcHandler {
-
+    IpcHandler {
         target: "dashboard"
-
 
         function toggle() {
             DashboardController.toggle()
         }
-
     }
 }

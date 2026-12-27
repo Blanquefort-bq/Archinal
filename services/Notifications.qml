@@ -2,105 +2,176 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Services.Notifications
+import "../config"
 
-
-Singleton {
-
+QtObject {
     id: root
 
+    signal historyUpdated()
 
-    property var notifications: [
+    property bool dnd: false
+    property real notificationVolume: 1.0
 
-        {
-            id: 1,
-            app: "Discord",
-            sender: "Bertrand",
-            message: "Hello from Discord",
-            time: "22.07.2026 19:30"
-        },
+    property var activePopups: []
+    property var history: []
 
-        {
-            id: 2,
-            app: "System",
-            sender: "Battery",
-            message: "Battery level 20%",
-            time: "22.07.2026 19:31"
-        },
+    readonly property var groupedHistory: _buildGroups(history)
 
-        {
-            id: 3,
-            app: "Discord",
-            sender: "Friend",
-            message: "Are you coming?",
-            time: "22.07.2026 19:32"
+    readonly property int unreadCount: {
+        let count = 0
+        for (let i = 0; i < history.length; i++) {
+            if (history[i].unread) count++
+        }
+        return count
+    }
+
+    property int _nextId: 1
+
+    readonly property NotificationServer server: NotificationServer {
+        bodySupported: true
+        bodyMarkupSupported: false
+        imageSupported: true
+        actionsSupported: true
+        keepOnReload: true
+
+        onNotification: function(notif) {
+            root._handleIncoming(notif)
+        }
+    }
+
+    function _urgencyName(notif) {
+        if (notif.urgency === NotificationUrgency.Critical || notif.urgency === 2) return "critical"
+        if (notif.urgency === NotificationUrgency.Low || notif.urgency === 0) return "low"
+        return "normal"
+    }
+
+    function _extractActions(notif) {
+        const list = []
+        if (!notif.actions) return list
+        for (let i = 0; i < notif.actions.length; i++) {
+            const a = notif.actions[i]
+            list.push({
+                id: a.identifier !== undefined ? a.identifier : String(i),
+                label: a.text !== undefined ? a.text : String(a)
+            })
+        }
+        return list
+    }
+
+    function _handleIncoming(notif) {
+        const id = (notif.replacesId && notif.replacesId > 0) ? notif.replacesId : root._nextId++
+        const urgency = root._urgencyName(notif)
+        const isTransient = Boolean(notif.transient)
+
+        const entry = {
+            id: id,
+            appName: notif.appName || "System",
+            summary: notif.summary || "",
+            body: notif.body || "",
+            urgency: urgency,
+            timestamp: Date.now(),
+            actions: root._extractActions(notif),
+            image: notif.image || notif.appIcon || "",
+            unread: !isTransient,
+            transient: isTransient,
+            notif: notif
         }
 
-    ]
+        const nextHistory = root.history.filter(item => item.id !== id)
+        nextHistory.unshift(entry)
+        root.history = nextHistory
+        root.historyUpdated()
 
-
-
-    function remove(id) {
-
-
-        let copy = notifications.filter(
-            function(n) {
-                return n.id !== id
+        if (!root.dnd || urgency === "critical") {
+            const nextPopups = root.activePopups.filter(item => item.id !== id)
+            nextPopups.unshift(entry)
+            const maxVisible = (Theme.popupMaxVisible !== undefined && Theme.popupMaxVisible > 0)
+                ? Theme.popupMaxVisible
+                : 4
+            if (nextPopups.length > maxVisible) {
+                nextPopups.length = maxVisible
             }
-        )
-
-
-        notifications = copy
-
-    }
-
-
-
-    function groups() {
-
-
-        let result = {}
-
-
-        for (let n of notifications) {
-
-
-            if (!result[n.app])
-
-                result[n.app] = []
-
-
-            result[n.app].push(n)
-
+            root.activePopups = nextPopups
         }
 
-
-        return result
-
+        if (!root.dnd && !isTransient && root.notificationVolume > 0) {
+            root._playSound(urgency)
+        }
     }
 
+    function _playSound(urgency) {
+        const file = urgency === "critical"
+            ? Theme.notificationSoundCritical
+            : Theme.notificationSoundNormal
 
+        if (!file || file.length === 0) return
 
-    function add(app, sender, message) {
+        if (Theme.notificationSoundPlayerCmd === "paplay") {
+            Quickshell.execDetached(["paplay", file])
+        } else {
+            Quickshell.execDetached([Theme.notificationSoundPlayerCmd, file])
+        }
+    }
 
+    function _buildGroups(list) {
+        const map = {}
+        const order = []
 
-        notifications.unshift({
+        for (let i = 0; i < list.length; i++) {
+            const item = list[i]
+            const key = item.appName || "System"
+            if (!map[key]) {
+                map[key] = { appName: key, unreadCount: 0, items: [] }
+                order.push(key)
+            }
+            map[key].items.push(item)
+            if (item.unread) map[key].unreadCount++
+        }
 
-            id: Date.now(),
+        return order.map(key => map[key])
+    }
 
-            app: app,
+    function dismissPopup(id) {
+        root.activePopups = root.activePopups.filter(item => item.id !== id)
+    }
 
-            sender: sender,
+    function dismissNotification(id) {
+        const item = root.history.find(x => x.id === id) || root.activePopups.find(x => x.id === id)
+        if (item && item.notif && item.notif.dismiss) {
+            item.notif.dismiss()
+        }
+        dismissPopup(id)
+        root.history = root.history.filter(item => item.id !== id)
+        root.historyUpdated()
+    }
 
-            message: message,
+    function invokeAction(id, actionId) {
+        const item = root.history.find(x => x.id === id) || root.activePopups.find(x => x.id === id)
+        if (item && item.notif && item.notif.invoke) {
+            item.notif.invoke(actionId)
+        }
+        dismissPopup(id)
+    }
 
-            time:
-                Qt.formatDateTime(
-                    new Date(),
-                    "dd.MM.yyyy hh:mm"
-                )
-
+    function markAppRead(appName) {
+        root.history = root.history.map(item => {
+            if (item.appName === appName) {
+                return Object.assign({}, item, { unread: false })
+            }
+            return item
         })
-
+        root.historyUpdated()
     }
 
+    function clearApp(appName) {
+        root.history = root.history.filter(item => item.appName !== appName)
+        root.historyUpdated()
+    }
+
+    function clearAll() {
+        root.history = []
+        root.activePopups = []
+        root.historyUpdated()
+    }
 }
